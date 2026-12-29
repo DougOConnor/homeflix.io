@@ -54,7 +54,7 @@ const AdminAddMovieScreen = (props) => {
 
   return (
     <div className='w-full flex justify-center min-h-screen bg-spotlight'>
-      <div className='w-full pt-10 pb-16 flex flex-col max-w-6xl px-8'>
+      <div className='w-full pt-6 md:pt-10 pb-10 md:pb-16 flex flex-col max-w-6xl px-4 md:px-8'>
         <h1 className='font-marquee text-4xl text-foreground tracking-wider mb-1'>Showings</h1>
         <p className='text-foreground/50 text-sm mb-6'>Manage what's playing at your theater.</p>
 

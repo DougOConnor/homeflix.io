@@ -41,7 +41,7 @@ const TheaterInfoScreen = (props) => {
 
     return (
         <div className='w-full min-h-screen bg-spotlight flex justify-center'>
-            <div className='w-full max-w-3xl px-8 pt-10 pb-16'>
+            <div className='w-full max-w-3xl px-4 md:px-8 pt-6 md:pt-10 pb-10 md:pb-16'>
                 <h1 className='font-marquee text-4xl text-foreground tracking-wider mb-1'>Theater Info</h1>
                 <p className='text-foreground/50 text-sm mb-8'>Settings for how your theater appears to guests.</p>
 
@@ -50,7 +50,7 @@ const TheaterInfoScreen = (props) => {
                         <Icon icon="solar:home-smile-linear" height={22} className='text-primary' />
                         <p className='font-semibold text-foreground'>General</p>
                     </CardHeader>
-                    <CardBody className='p-6 gap-6'>
+                    <CardBody className='p-4 md:p-6 gap-6'>
                         <Input
                             label="Theater Name"
                             description="Shown in the navbar and on the login screen."

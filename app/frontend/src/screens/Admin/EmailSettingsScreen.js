@@ -43,14 +43,14 @@ const EmailSettingsScreen = (props) => {
 
     return (
         <div className='w-full min-h-screen bg-spotlight flex justify-center'>
-            <div className='w-full max-w-3xl px-8 pt-10 pb-16'>
+            <div className='w-full max-w-3xl px-4 md:px-8 pt-6 md:pt-10 pb-10 md:pb-16'>
                 <h1 className='font-marquee text-4xl text-foreground tracking-wider mb-1'>Email</h1>
                 <p className='text-foreground/50 text-sm mb-8'>Send guests cinema-styled booking confirmations with their ticket QR code.</p>
 
                 {
                     loaded ?
                     <Card className='bg-content1/70 border border-white/10'>
-                        <CardHeader className='px-6 pt-5 pb-0 flex justify-between items-center'>
+                        <CardHeader className='px-4 md:px-6 pt-5 pb-0 flex justify-between items-center'>
                             <div className='flex gap-3 items-center'>
                                 <Icon icon="solar:letter-linear" height={22} className='text-primary' />
                                 <p className='font-semibold text-foreground'>SMTP Settings</p>
@@ -62,7 +62,7 @@ const EmailSettingsScreen = (props) => {
                                 <span className='text-sm text-foreground/60'>{(settings.smtp_enabled === true || settings.smtp_enabled === 'true') ? 'Enabled' : 'Disabled'}</span>
                             </Switch>
                         </CardHeader>
-                        <CardBody className='p-6 gap-4'>
+                        <CardBody className='p-4 md:p-6 gap-4'>
                             <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
                                 <Input
                                     className='sm:col-span-2'

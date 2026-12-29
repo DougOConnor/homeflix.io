@@ -67,7 +67,7 @@ const AdminAddMovieScreen = (props) => {
           <div className="absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-transparent to-background pointer-events-none" />
         </> : null
       }
-      <div className='relative w-full max-w-5xl mx-auto flex flex-col p-8'>
+      <div className='relative w-full max-w-5xl mx-auto flex flex-col p-4 md:p-8'>
         <Button
           variant="light"
           size="sm"
@@ -104,7 +104,7 @@ const AdminAddMovieScreen = (props) => {
             <p className='text-foreground/70 text-sm leading-relaxed mt-4'>{movie.overview}</p>
 
             <Card className='bg-content1/70 backdrop-blur-md border border-white/10 mt-8'>
-              <CardBody className='p-6'>
+              <CardBody className='p-4 md:p-6'>
                 <h2 className='font-marquee text-2xl text-foreground mb-4'>Schedule Showing</h2>
                 <div className='flex flex-col sm:flex-row gap-4 items-stretch sm:items-end'>
                   <DatePicker

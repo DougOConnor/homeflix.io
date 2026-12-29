@@ -132,10 +132,12 @@ function AppShell() {
       icon: "solar:clapperboard-play-linear",
       title: "Showings",
       path: "/admin/showings",
+      alsoActiveOn: ["/admin/add-movie"],
     },
     scanTicket: {
       icon: "solar:qr-code-linear",
       title: "Scan Ticket",
+      shortTitle: "Scan",
       path: "/admin/scan",
     },
     snacks: {
@@ -151,6 +153,7 @@ function AppShell() {
     theaterInfo: {
       icon: "solar:settings-linear",
       title: "Theater Info",
+      shortTitle: "Theater",
       path: "/admin/theater-info",
     }
   }

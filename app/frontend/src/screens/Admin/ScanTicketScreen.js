@@ -159,7 +159,7 @@ const ScanTicketScreen = (props) => {
 
     return (
         <div className='w-full min-h-screen bg-spotlight flex justify-center'>
-            <div className='w-full max-w-2xl px-8 pt-10 pb-16'>
+            <div className='w-full max-w-2xl px-4 md:px-8 pt-6 md:pt-10 pb-10 md:pb-16'>
                 <h1 className='font-marquee text-4xl text-foreground tracking-wider mb-1'>Scan Ticket</h1>
                 <p className='text-foreground/50 text-sm mb-8'>Scan a guest's ticket QR code to check them in.</p>
 

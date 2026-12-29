@@ -48,3 +48,12 @@ body {
     scrollbar-width: none;
   }
 }
+
+/* iOS zooms the page when a focused field's text is under 16px */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
