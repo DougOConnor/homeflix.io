@@ -43,7 +43,8 @@ const readSettings = async (settings) => {
     if (setting.type === 'json') {
       value = JSON.parse(value)
     } else if (setting.type === 'boolean') {
-      value = value === 'true'
+      // '1' covers rows saved before writeSettings stored booleans as text
+      value = value === 'true' || value === '1'
     } else if (setting.type === 'integer') {
       value = parseInt(value)
     } else {
@@ -54,16 +55,16 @@ const readSettings = async (settings) => {
   return converted_data
 }
 
+// The value column is text. SQLite turns a raw boolean into '1'/'0', so convert
+// to a string first or readSettings won't recognise it.
 const writeSettings = async (settings) => {
-  console.log(settings)
-  let converted_settings = []
-  Object.keys(settings).map((setting) => {
-    let value = settings[setting]
-    converted_settings.push({"key": setting, "value": value})
-  })
-  converted_settings.map((setting) => {
-    models.settings.update({"value": setting.value}, {where: {key: setting.key}})
-  })
+  for (const key of Object.keys(settings)) {
+    const value = settings[key]
+    await models.settings.update(
+      {value: value === null || value === undefined ? null : String(value)},
+      {where: {key: key}}
+    )
+  }
 }
 
 module.exports = {

@@ -106,12 +106,16 @@ const sendEmail = async (to, subject, html, text, config) => {
     } else {
         data = await readSettings(["smtp_server", "smtp_port", "smtp_username", "smtp_password", "smtp_from_name", "smtp_from_email"])
     }
-  
+
+    // Port 465 expects TLS from the first byte. 587/25 connect in plain text and
+    // upgrade with STARTTLS, which nodemailer does itself when secure is false.
+    const secure = parseInt(data.smtp_port) === 465
+
     // create reusable transporter object using the default SMTP transport
     let transporter = nodemailer.createTransport({
         host: data.smtp_server,
         port: data.smtp_port,
-        secure: false, // true for 465, false for other ports
+        secure: secure,
         connectionTimeout: 10000,
         auth: {
             user: data.smtp_username, // generated ethereal user
