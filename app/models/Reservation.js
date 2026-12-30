@@ -26,6 +26,14 @@ module.exports = (sequelize) => {
           key: 'user_id'
         }
       },
+    booking_id: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      references: {
+        model: 'bookings',
+        key: 'booking_id'
+      }
+    },
     checked_in: {
       type: DataTypes.BOOLEAN,
       allowNull: false,

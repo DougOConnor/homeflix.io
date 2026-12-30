@@ -7,11 +7,13 @@ module.exports = (sequelize) => {
       autoIncrement: true,
       primaryKey: true,
     },
-    user_id: {
+    booking_id: {
       type: DataTypes.INTEGER,
-    },
-    showing_id: {
-      type: DataTypes.INTEGER,
+      allowNull: false,
+      references: {
+        model: 'bookings',
+        key: 'booking_id'
+      }
     },
     // JSON snapshot of [{snack_id, name, price, qty}] at order time
     items: {

@@ -9,6 +9,7 @@ const modelDefiners = [
     require('./Seat'),
 	require('./user'),
 	require('./AuthToken'),
+	require('./Booking'),
 	require('./Reservation'),
 	require('./Setting'),
 	require('./Snack'),
@@ -32,6 +33,31 @@ sequelize.models.reservations.belongsTo(
 sequelize.models.reservations.belongsTo(
 	sequelize.models.user,
 	{ foreignKey: 'user_id', targetKey: 'user_id' }
+);
+
+sequelize.models.bookings.belongsTo(
+	sequelize.models.user,
+	{ foreignKey: 'user_id', targetKey: 'user_id' }
+);
+
+sequelize.models.bookings.hasMany(
+	sequelize.models.reservations,
+	{ foreignKey: 'booking_id', sourceKey: 'booking_id', onDelete: 'CASCADE' }
+);
+
+sequelize.models.reservations.belongsTo(
+	sequelize.models.bookings,
+	{ foreignKey: 'booking_id', targetKey: 'booking_id' }
+);
+
+sequelize.models.bookings.hasMany(
+	sequelize.models.snack_orders,
+	{ foreignKey: 'booking_id', sourceKey: 'booking_id', onDelete: 'CASCADE' }
+);
+
+sequelize.models.snack_orders.belongsTo(
+	sequelize.models.bookings,
+	{ foreignKey: 'booking_id', targetKey: 'booking_id' }
 );
 
 module.exports = sequelize;

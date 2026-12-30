@@ -80,25 +80,22 @@ const CheckoutScreen = (props) => {
           goToLogin();
           return;
         }
+        const items = snackOrderItems();
         axios.post(
           "/api/v1/reservation",
           {
               seats: selectedSeats,
-              showing_id: params.id
+              showing_id: params.id,
+              snacks: items
           }
-        ).then(async (response) => {
+        ).then((response) => {
             if (response.data && response.data.status === "error") {
               toast.error(response.data.error || "Those seats were just taken — please pick again.");
               refreshAvailability();
               return;
             }
-            const items = snackOrderItems();
-            if (items.length > 0) {
-              try {
-                await axios.post("/api/v1/menu/order", { showing_id: params.id, items: items });
-              } catch (e) {
-                toast.warn("Seats booked, but the snack order didn't go through.");
-              }
+            if (items.length > 0 && response.data.snacks.length === 0) {
+              toast.warn("Seats booked, but those snacks are no longer available.");
             }
             navigate("/checkout/confirmation", { state: {seats: [...selectedSeats].sort(), movie: movie}})
         }).catch((error) => {

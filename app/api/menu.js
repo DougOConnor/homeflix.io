@@ -5,7 +5,7 @@ const fs = require('fs');
 const multer = require('multer');
 
 const { models } = require('../models');
-const { requireUser, requireAdmin } = require('./utils/auth');
+const { requireAdmin } = require('./utils/auth');
 
 const UPLOAD_DIR = path.join(__dirname, '..', 'data', 'uploads');
 if (!fs.existsSync(UPLOAD_DIR)) {
@@ -73,44 +73,12 @@ router.post('/', requireAdmin, async (req, res, next) => {
     }
 });
 
-// Guest: place a snack order for a showing they're attending
-router.post('/order', requireUser, async (req, res, next) => {
-    try {
-        const { showing_id, items } = req.body;
-        if (!showing_id || !Array.isArray(items) || items.length === 0) {
-            return res.status(400).send({ error: 'showing_id and items are required' });
-        }
-        // Snapshot names/prices at order time from the live menu
-        const snacks = await models.snacks.findAll({ where: { available: true } });
-        const byId = {};
-        snacks.forEach(s => { byId[s.snack_id] = s; });
-        const orderItems = [];
-        items.forEach(item => {
-            const snack = byId[item.snack_id];
-            const qty = parseInt(item.qty);
-            if (snack && qty > 0) {
-                orderItems.push({ snack_id: snack.snack_id, name: snack.name, price: snack.price, qty: qty });
-            }
-        });
-        if (orderItems.length === 0) {
-            return res.status(400).send({ error: 'No valid items in order' });
-        }
-        const order = await models.snack_orders.create({
-            user_id: req.actingUser.user_id,
-            showing_id: showing_id,
-            items: JSON.stringify(orderItems),
-            created_at: new Date().toISOString(),
-        });
-        res.send({ status: 'success', order_id: order.order_id, items: orderItems });
-    } catch (err) {
-        next(err);
-    }
-});
-
 // Admin: all snack orders for a showing (concessions prep list)
 router.get('/orders/:showing_id', requireAdmin, async (req, res, next) => {
     try {
-        const orders = await models.snack_orders.findAll({ where: { showing_id: req.params.showing_id } });
+        const orders = await models.snack_orders.findAll({
+            include: [{ model: models.bookings, where: { showing_id: req.params.showing_id } }],
+        });
         const users = await models.user.findAll({ raw: true });
         const emailById = {};
         users.forEach(u => { emailById[u.user_id] = u.email; });
@@ -119,8 +87,9 @@ router.get('/orders/:showing_id', requireAdmin, async (req, res, next) => {
             try { items = JSON.parse(order.items) || []; } catch (e) {}
             return {
                 order_id: order.order_id,
-                showing_id: order.showing_id,
-                email: emailById[order.user_id] || null,
+                booking_id: order.booking_id,
+                showing_id: order.booking.showing_id,
+                email: emailById[order.booking.user_id] || null,
                 items: items,
                 created_at: order.created_at,
             };

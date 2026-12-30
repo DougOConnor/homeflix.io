@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from 'react-router-dom'
-import {Input, Card, CardFooter, Image, Chip, Button, ScrollShadow} from "@heroui/react";
+import {Input, Card, CardFooter, Image, Chip, Button, ScrollShadow, Switch} from "@heroui/react";
 import { Icon } from '@iconify/react';
 import axios from 'axios'
 
@@ -23,10 +23,11 @@ const AdminAddMovieScreen = (props) => {
   const [hasQuery, setHasQuery] = useState(false)
   const [showings, setShowings] = useState([])
   const [showingsLoaded, setShowingsLoaded] = useState(false)
+  const [includePast, setIncludePast] = useState(false)
   const [editingShowing, setEditingShowing] = useState(null)
 
   const fetchShowings = () => {
-    axios.get("/api/v1/showings").then(response => {
+    axios.get("/api/v1/showings" + (includePast ? "?all=1" : "")).then(response => {
       setShowings(response.data)
       setShowingsLoaded(true)
     })
@@ -34,7 +35,8 @@ const AdminAddMovieScreen = (props) => {
 
   useEffect(() => {
     fetchShowings()
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [includePast])
 
   const searchChangeHandler = (e) => {
     let q = e.target.value
@@ -60,7 +62,12 @@ const AdminAddMovieScreen = (props) => {
 
         {/* Scheduled showings */}
         <div className="mb-10">
-          <h2 className='text-sm font-semibold uppercase tracking-widest text-foreground/50 mb-4'>Scheduled</h2>
+          <div className='flex items-center justify-between gap-4 mb-4'>
+            <h2 className='text-sm font-semibold uppercase tracking-widest text-foreground/50'>{includePast ? "All showings" : "Scheduled"}</h2>
+            <Switch size='sm' isSelected={includePast} onValueChange={setIncludePast}>
+              <span className='text-xs text-foreground/60'>Include past</span>
+            </Switch>
+          </div>
           {
             showingsLoaded && showings.length === 0 ?
             <div className='border border-dashed border-white/15 rounded-large p-8 text-center'>
@@ -84,8 +91,21 @@ const AdminAddMovieScreen = (props) => {
                         <Icon icon="solar:calendar-linear" height={14} className='text-primary flex-shrink-0' />
                         <span className='truncate'>{formatShowingDate(showing.showing_datetime)}</span>
                       </p>
+                      <p className='text-xs text-foreground/50 mt-1 flex items-center gap-1.5'>
+                        <Icon icon="solar:armchair-2-linear" height={14} className='text-primary flex-shrink-0' />
+                        <span>{showing.seats_reserved}{showing.seats_total ? " of " + showing.seats_total : ""} seats booked</span>
+                      </p>
                       <div className='flex-1' />
-                      <div className='flex justify-end'>
+                      <div className='flex justify-end gap-2 mt-3'>
+                        <Button
+                          size="sm"
+                          variant="flat"
+                          className='font-semibold'
+                          startContent={<Icon icon="solar:ticket-linear" height={14} />}
+                          onClick={() => navigate('/admin/showings/' + showing.showing_id + '/bookings')}
+                        >
+                          Bookings
+                        </Button>
                         <Button
                           size="sm"
                           variant="flat"

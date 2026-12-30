@@ -173,7 +173,8 @@ router.post('/', async (req, res, next) => {
 router.delete('/:id', async (req, res, next) => { 
   try {
     const id = req.params.id;
-    await sequelize.models.reservations.destroy({ where: { showing_id: id } })
+    // Cascades to each booking's seats and snack orders
+    await sequelize.models.bookings.destroy({ where: { showing_id: id } })
     await sequelize.models.showings.destroy({ where: { showing_id: id } })
     res.send({"status": "success"})
   } catch (err) {

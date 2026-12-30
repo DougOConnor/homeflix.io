@@ -13,6 +13,7 @@ import NowPlayingScreen from './screens/NowPlayingScreen';
 import MyTicketsScreen from './screens/MyTicketsScreen';
 import TicketScreen from './screens/TicketScreen';
 import ScanTicketScreen from './screens/Admin/ScanTicketScreen';
+import ShowingBookingsScreen from './screens/Admin/ShowingBookingsScreen';
 import SnacksScreen from './screens/Admin/SnacksScreen';
 import EmailSettingsScreen from './screens/Admin/EmailSettingsScreen';
 import ShowingDetailsScreen from './screens/ShowingDetailsScreen';
@@ -180,6 +181,7 @@ function AppShell() {
         <Route path="/admin/scan" element={<Sidebar logout={logout} isLoggedIn={isLoggedIn} user={user} login={login} sidebarItems={sidebarItems} info={theaterInfo}><ScanTicketScreen/></Sidebar>} />
         <Route path="/password-reset" element={<PasswordResetScreen info={theaterInfo} />} />
         <Route path="/admin/showings" element={<Sidebar logout={logout} isLoggedIn={isLoggedIn} user={user} login={login} sidebarItems={sidebarItems} info={theaterInfo}><AdminAddMovieScreen/></Sidebar>} />
+        <Route path="/admin/showings/:id/bookings" element={<Sidebar logout={logout} isLoggedIn={isLoggedIn} user={user} login={login} sidebarItems={sidebarItems} info={theaterInfo}><ShowingBookingsScreen/></Sidebar>} />
         <Route path="/admin/add-movie/:id" element={<Sidebar logout={logout} isLoggedIn={isLoggedIn} user={user} login={login} sidebarItems={sidebarItems} info={theaterInfo}><AdminAddMovieScreen2/></Sidebar>} />
         <Route path="/admin/theater-info" element={<Sidebar logout={logout} isLoggedIn={isLoggedIn} user={user} login={login} sidebarItems={sidebarItems} info={theaterInfo}><TheaterInfoScreen refreshInfo={fetchTheaterInfo}/></Sidebar>} />
         <Route path='/checkout/confirmation' element={<><AppNavbar /><CheckoutConfirmation/></> } />

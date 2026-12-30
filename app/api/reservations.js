@@ -4,38 +4,68 @@ const router = express.Router();
 const { models } = require('../models');
 const { requireUser, requireAdmin } = require("./utils/auth");
 const sequelize = require('../models');
-const Op = require('sequelize').Op;
+const { Op, Transaction } = require('sequelize');
 
 const sendReservationConfirmation = require('./email/email').sendReservationConfirmation
 
+// Snapshot names/prices at order time from the live menu. Anything no longer
+// available is left out.
+const buildSnackItems = async (requested, transaction) => {
+    if (!Array.isArray(requested) || requested.length === 0) return []
+    const snacks = await models.snacks.findAll({ where: { available: true }, transaction })
+    const byId = {}
+    snacks.forEach(s => { byId[s.snack_id] = s })
+    const items = []
+    requested.forEach(item => {
+        const snack = byId[item.snack_id]
+        const qty = parseInt(item.qty)
+        if (snack && qty > 0) {
+            items.push({ snack_id: snack.snack_id, name: snack.name, price: snack.price, qty: qty })
+        }
+    })
+    return items
+}
+
+// Check out: saves the booking, its seats and any snacks together, or not at all
 router.post('/', requireUser, async (req, res, next) => {
     try {
-        let user_id = req.actingUser.user_id
-        let body = req.body
-        let reservations = []
-        let showing = body.showing_id
-        let seats = body.seats
-
-        seats.map( seat => {
-            reservations.push({showing_id: showing, user_id: user_id, seat_id: seat})
-        })
-
-        let check = await sequelize.models.reservations.count({
-            where: {
-                showing_id: showing,
-                seat_id: {
-                    [Op.in]: seats
-                }
-            }
-        })
-
-        if (check > 0) {
-            res.send({"error": "Seats already taken", "status": "error"})
-        } else {
-            await sequelize.models.reservations.bulkCreate(reservations)
-            sendReservationConfirmation(showing, user_id).catch(err => console.log("confirmation email failed:", err.message))
-            res.send( {"status": "success"})
+        const user_id = req.actingUser.user_id
+        const { showing_id, seats, snacks } = req.body
+        if (!showing_id || !Array.isArray(seats) || seats.length === 0) {
+            return res.status(400).send({ error: 'showing_id and seats are required', status: 'error' })
         }
+
+        // IMMEDIATE takes the write lock up front, so two guests can't both
+        // pass the seat check before either one has booked
+        const result = await sequelize.transaction({ type: Transaction.TYPES.IMMEDIATE }, async (transaction) => {
+            const taken = await models.reservations.count({
+                where: { showing_id: showing_id, seat_id: { [Op.in]: seats } },
+                transaction
+            })
+            if (taken > 0) return null
+
+            const now = new Date().toISOString()
+            const booking = await models.bookings.create({ user_id, showing_id, created_at: now }, { transaction })
+            await models.reservations.bulkCreate(
+                seats.map(seat_id => ({ seat_id, showing_id, user_id, booking_id: booking.booking_id })),
+                { transaction }
+            )
+            const items = await buildSnackItems(snacks, transaction)
+            if (items.length > 0) {
+                await models.snack_orders.create({
+                    booking_id: booking.booking_id,
+                    items: JSON.stringify(items),
+                    created_at: now,
+                }, { transaction })
+            }
+            return { booking_id: booking.booking_id, snacks: items }
+        })
+
+        if (!result) {
+            return res.send({"error": "Seats already taken", "status": "error"})
+        }
+        sendReservationConfirmation(showing_id, user_id).catch(err => console.log("confirmation email failed:", err.message))
+        res.send({ status: 'success', ...result })
     } catch (err) {
         next(err)
     }
@@ -76,10 +106,12 @@ router.get('/mine', requireUser, async (req, res, next) => {
             grouped[row.showing_id].seats.push(row.seat_id)
         })
 
-        // Attach any snack orders for those showings
-        const orders = await sequelize.models.snack_orders.findAll({ where: { user_id: user_id } })
+        // Attach the snacks from each of the user's bookings
+        const orders = await sequelize.models.snack_orders.findAll({
+            include: [{ model: models.bookings, where: { user_id: user_id } }]
+        })
         orders.forEach(order => {
-            const group = grouped[order.showing_id]
+            const group = grouped[order.booking.showing_id]
             if (!group) return
             let items = []
             try {
@@ -92,6 +124,48 @@ router.get('/mine', requireUser, async (req, res, next) => {
         tickets.forEach(t => t.seats.sort())
         tickets.sort((a, b) => (a.showing_datetime < b.showing_datetime ? 1 : -1))
         res.send(tickets)
+    } catch (err) {
+        next(err)
+    }
+});
+
+// Everyone booked into a showing, with their seats and snacks (admin)
+router.get('/showing/:showing_id', requireAdmin, async (req, res, next) => {
+    try {
+        const showing = await models.showings.findByPk(req.params.showing_id, {
+            attributes: ['showing_id', 'title', 'poster_path', 'showing_datetime']
+        })
+        if (!showing) {
+            return res.status(404).send({ error: 'Showing not found' })
+        }
+        const rows = await models.bookings.findAll({
+            where: { showing_id: showing.showing_id },
+            include: [
+                { model: models.user, attributes: ['email'] },
+                models.reservations,
+                // Separate query: joining both lists would repeat each seat per order
+                { model: models.snack_orders, separate: true },
+            ]
+        })
+        const bookings = rows.map(row => ({
+            booking_id: row.booking_id,
+            email: row.user ? row.user.email : null,
+            created_at: row.created_at,
+            seats: row.reservations
+                .map(seat => ({ seat_id: seat.seat_id, checked_in: !!seat.checked_in, checked_in_at: seat.checked_in_at }))
+                .sort((a, b) => a.seat_id.localeCompare(b.seat_id, undefined, { numeric: true })),
+            snacks: row.snack_orders.flatMap(order => {
+                try {
+                    return JSON.parse(order.items) || []
+                } catch (e) {
+                    return []
+                }
+            }),
+        }))
+        // Seat order, so the list reads like the room
+        const firstSeat = booking => booking.seats.length > 0 ? booking.seats[0].seat_id : ''
+        bookings.sort((a, b) => firstSeat(a).localeCompare(firstSeat(b), undefined, { numeric: true }))
+        res.send({ showing, bookings })
     } catch (err) {
         next(err)
     }
@@ -163,23 +237,24 @@ router.get('/', requireAdmin, async (req, res, next) => {
 
 });
 
+// Cancel a seat. Cancelling a booking's last seat removes the booking and its snacks.
 router.delete('/:showing_id/:seat_id', requireUser, async (req, res, next) => {
     try {
-      const showing_id = req.params.showing_id;
-      const seat_id = req.params.seat_id;
       const user = req.actingUser
-      if (user.is_admin === true || user.is_admin === 1) {
-        await models.reservations.destroy({where: {
-            showing_id: showing_id,
-            seat_id: seat_id
-          }})
-      } else {
-        await models.reservations.destroy({where: {
-            showing_id: showing_id,
-            seat_id: seat_id,
-            user_id: user.user_id
-          }})
+      const where = { showing_id: req.params.showing_id, seat_id: req.params.seat_id }
+      if (!(user.is_admin === true || user.is_admin === 1)) {
+        where.user_id = user.user_id
       }
+      await sequelize.transaction({ type: Transaction.TYPES.IMMEDIATE }, async (transaction) => {
+        const rows = await models.reservations.findAll({ where, transaction })
+        await models.reservations.destroy({ where, transaction })
+        for (const booking_id of new Set(rows.map(row => row.booking_id))) {
+          const seatsLeft = await models.reservations.count({ where: { booking_id }, transaction })
+          if (seatsLeft === 0) {
+            await models.bookings.destroy({ where: { booking_id }, transaction })
+          }
+        }
+      })
       res.send({"status": "success"})
     } catch (err) {
       next(err)
